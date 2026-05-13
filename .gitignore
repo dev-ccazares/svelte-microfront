@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Session de Claude
+.claude/
+
+# Build artifacts adicionales
+.DS_Store

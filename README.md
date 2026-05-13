@@ -1,43 +1,94 @@
-# Svelte + Vite
+# svelte-microfront
 
-This template should help get you started developing with Svelte in Vite.
+Microfrontend Svelte 5 — flujo de pago con 4 pantallas. Se compila como app web estática y se sirve por HTTP para ser embebido en un WebView desde el host RN.
 
-## Recommended IDE Setup
+Forma parte de la POC de microfrontends junto con:
+- [`react-native-microfronts`](https://github.com/dev-ccazares/react-native-microfronts) — Host RN
+- [`repack-microfront`](https://github.com/dev-ccazares/repack-microfront) — Microfront RN con Repack
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Stack
 
-## Need an official Svelte framework?
+- **Svelte 5** (sintaxis runes: `$state`, `$derived`)
+- **Vite 8** + **TypeScript**
+- Sin libs externas — todo el design system de Deuna está replicado en CSS
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## Cómo levantarlo
 
-## Technical considerations
+### Pre-requisitos
+- Node 18+
+- `adb` en PATH (solo si vas a probar desde el emulador Android del host)
 
-**Why use this over SvelteKit?**
+### Pasos
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+```bash
+# 1. Clonar (si aún no lo tienes)
+git clone https://github.com/dev-ccazares/svelte-microfront.git
+cd svelte-microfront
 
-This template contains as little as possible to get started with Vite + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+# 2. Instalar dependencias
+npm install
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+# 3. Compilar el bundle de producción
+npm run build
 
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `checkJs` in the JS template?**
-
-It is likely that most cases of changing variable types in runtime are likely to be accidental, rather than deliberate. This provides advanced typechecking out of the box. Should you like to take advantage of the dynamically-typed nature of JavaScript, it is trivial to change the configuration.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/sveltejs/svelte-hmr/tree/master/packages/svelte-hmr#preservation-of-local-state).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```js
-// store.js
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+# 4. Servirlo por HTTP (puerto 4173 por defecto)
+npm run preview -- --host 0.0.0.0 --port 4173
 ```
+
+Verás algo así:
+```
+  ➜  Local:   http://localhost:4173/
+  ➜  Network: http://192.168.x.x:4173/
+```
+
+**Déjalo corriendo** — el host RN lo consume mientras esté arriba.
+
+### Modo desarrollo (hot reload en browser)
+
+```bash
+npm run dev
+# Abre http://localhost:5173 en Chrome
+```
+
+Útil para iterar la UI sin tocar nada del RN.
+
+## Conexión con el host RN
+
+El host RN tiene una constante `SVELTE_URL` que apunta a este servicio. Si lo corres en emulador Android:
+
+```ts
+// react-native-microfronts/App.tsx
+const SVELTE_URL = 'http://10.0.2.2:4173/';
+```
+
+`10.0.2.2` es el alias del host (tu Mac) desde el emulador. Si pruebas en device físico, usá la IP de tu red local o un devtunnel.
+
+## Estructura
+
+```
+src/
+├── App.svelte             Root con router interno (state-based)
+├── main.ts                Entry point
+├── screens/               4 pantallas del flujo de pago
+│   ├── SelectContact.svelte
+│   ├── EnterAmount.svelte
+│   ├── ConfirmPayment.svelte
+│   └── Voucher.svelte
+├── components/            Componentes reutilizables (Avatar, Button, Item, Keyboard)
+├── stores/                Stores con runes ($state)
+├── theme/                 Colores extraídos del DS Deuna
+├── mocks/                 Datos mock (contactos)
+└── types/                 Tipos TS
+
+vite.config.ts             Config básica de Vite + Svelte plugin
+```
+
+## Métricas
+
+| Métrica | Valor |
+|---|---|
+| Bundle JS | 52 KB (minificado) |
+| Gzip | 19 KB |
+| Tiempo build | ~150 ms |
+
+Para detalles sobre tamaño vs un equivalente RN, ver el repo del host.
